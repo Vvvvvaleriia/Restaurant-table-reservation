@@ -1,4 +1,5 @@
 import TableRepository from "../repositories/table.js";
+import ReservationRepository from "../repositories/reservation.js";
 import { AppError } from "../errors/AppError.js";
 import { sequelize } from "../db.js";
 import { paginatedResponse, parsePagination } from "../utils/pagination.js";
@@ -113,7 +114,7 @@ export default class TableService {
 			const table = await tableExists(id);
 
 			await ReservationRepository.cancelActiveByTableId(id, transaction);
-			await TableRepository.softDeletede(table, transaction);
+			await TableRepository.softDelete(table, transaction);
 
 			await transaction.commit();
 			return table;

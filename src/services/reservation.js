@@ -1,4 +1,5 @@
 import ReservationRepository from "../repositories/reservation.js";
+import ReviewRepository from "../repositories/review.js";
 import { AppError } from "../errors/AppError.js";
 import { sequelize } from "../db.js";
 import { paginatedResponse, parsePagination } from "../utils/pagination.js";
@@ -163,7 +164,7 @@ export default class ReservationService {
 		}
 
 		if (role !== "admin" && reservation.reservationDatetime <= new Date()) {
-			throw new AppError.conflict(
+			throw AppError.conflict(
 				"Reservation has already started or passed",
 			);
 		}
@@ -182,7 +183,7 @@ export default class ReservationService {
 			checkOwnerOrAdmin(reservation.userId, userId, role);
 
 			await ReviewRepository.deleteByReservationId(id, transaction);
-			await ReservationRepository.softDelete(reservation, transaction);
+			await ReservationRepository.softDelete(id, transaction);
 
 			await transaction.commit();
 			return reservation;
