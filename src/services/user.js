@@ -1,5 +1,4 @@
 import UserRepository from "../repositories/user.js";
-import { AppError } from "../errors/AppError.js";
 import { sequelize } from "../db.js";
 import { paginatedResponse, parsePagination } from "../utils/pagination.js";
 import checkOwnerOrAdmin from "../utils/access.js";

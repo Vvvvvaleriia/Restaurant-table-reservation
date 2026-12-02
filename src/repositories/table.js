@@ -23,7 +23,7 @@ export default class TableRepository {
 		});
 	}
 
-	static async findById(id) {
+	static async findById(id, transaction) {
 		return await Table.findOne({
 			where: {
 				id: id,
@@ -36,6 +36,14 @@ export default class TableRepository {
 					attributes: ["name", "description", "markup"],
 				},
 			],
+			transaction,
+		});
+	}
+
+	static async findByIdForUpdate(id, transaction) {
+		return await Table.findByPk(id, {
+			transaction,
+			lock: transaction.LOCK.UPDATE,
 		});
 	}
 

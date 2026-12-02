@@ -11,6 +11,14 @@ export default class ReservationController {
 		return resp.status(StatusCodes.CREATED).json(reservation);
 	}
 
+	static async registerAndCreate(req, resp) {
+		const reservation = await ReservationService.registerAndCreate(
+			req.body,
+		);
+
+		return resp.status(StatusCodes.CREATED).json(reservation);
+	}
+
 	static async getAll(req, resp) {
 		const { limit = 10, page = "1" } = req.query;
 

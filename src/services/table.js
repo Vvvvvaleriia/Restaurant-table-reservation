@@ -111,7 +111,7 @@ export default class TableService {
 		const transaction = await sequelize.transaction();
 
 		try {
-			const table = await tableExists(id);
+			const table = await tableExists(id, transaction);
 
 			await ReservationRepository.cancelActiveByTableId(id, transaction);
 			await TableRepository.softDelete(table, transaction);

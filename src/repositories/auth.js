@@ -28,8 +28,8 @@ export default class AuthRepository {
 		});
 	}
 
-	static async create(data) {
-		return await User.create(data);
+	static async create(data, transaction) {
+		return await User.create(data, { transaction });
 	}
 
 	static async updateRefreshToken(id, refreshToken) {

@@ -102,11 +102,13 @@ export async function checkTableAvailable(
 	tableId,
 	reservationDatetime,
 	excludeReservationId,
+	transaction,
 ) {
 	const conflict = await ReservationRepository.findTimeConflict(
 		tableId,
 		reservationDatetime,
 		excludeReservationId,
+		transaction,
 	);
 
 	if (conflict) {

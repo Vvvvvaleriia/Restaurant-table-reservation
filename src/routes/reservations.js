@@ -13,6 +13,7 @@ router.post(
 	validateBodyMiddleware,
 	ReservationController.create,
 );
+router.post("/register-and-create", ReservationController.registerAndCreate);
 router.get("/", authMiddleware, adminMiddleware, ReservationController.getAll);
 router.get(
 	"/:id",

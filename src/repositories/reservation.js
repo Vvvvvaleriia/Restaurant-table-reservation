@@ -22,8 +22,8 @@ const includeToReservation = [
 ];
 
 export default class ReservationRepository {
-	static async create(data) {
-		return await Reservation.create(data);
+	static async create(data, transaction) {
+		return await Reservation.create(data, { transaction });
 	}
 
 	static async findAll({ limit, offset }) {
@@ -49,7 +49,12 @@ export default class ReservationRepository {
 		});
 	}
 
-	static async findTimeConflict(tableId, dataTime, excludeId = undefined) {
+	static async findTimeConflict(
+		tableId,
+		dataTime,
+		excludeId = undefined,
+		transaction = undefined,
+	) {
 		const start = new Date(dataTime);
 		const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
 
@@ -79,6 +84,7 @@ export default class ReservationRepository {
 
 		return await Reservation.findOne({
 			where,
+			transaction,
 		});
 	}
 

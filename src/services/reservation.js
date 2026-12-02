@@ -9,14 +9,24 @@ import {
 	checkUuid,
 	parseFutureDate,
 	checkEnum,
+	checkName,
+	checkEmail,
+	checkPassword,
+	checkPhone,
 } from "../utils/validation.js";
 import {
 	reservationExists,
 	checkTableAvailable,
 	tableExists,
 	userExists,
+	checkEmailNotTaken,
 } from "../utils/exists.js";
 import checkOwnerOrAdmin from "../utils/access.js";
+import bcrypt from "bcrypt";
+import { Table } from "../models/table.js";
+import TableRepository from "../repositories/table.js";
+import UserRepository from "../repositories/user.js";
+import AuthRepository from "../repositories/auth.js";
 
 const STATUSES = ["active", "cancelled", "completed"];
 
@@ -59,6 +69,90 @@ export default class ReservationService {
 			userId,
 			tableId,
 		});
+	}
+
+	static async registerAndCreate(data) {
+		const allowedFields = ["userData", "reservationData"];
+		checkAllowedFields(allowedFields, data);
+
+		const { userData, reservationData } = data;
+
+		if (
+			!userData ||
+			!reservationData ||
+			typeof userData !== "object" ||
+			typeof reservationData !== "object"
+		) {
+			throw AppError.badRequest(
+				"User data and reservation data are required",
+			);
+		}
+
+		const userFields = ["name", "email", "phone", "password"];
+		checkAllowedFields(userFields, userData);
+
+		const reservationFields = ["reservationDatetime", "guests", "tableId"];
+		checkAllowedFields(reservationFields, reservationData);
+
+		const name = checkName(userData.name);
+		const email = checkEmail(userData.email);
+		const phone = checkPhone(userData.phone);
+		checkPassword(userData.password);
+
+		const { reservationDatetime, guests, tableId } = reservationData;
+
+		const reservationDate = parseFutureDate(reservationDatetime);
+		checkNumber(guests, "Guests must be a positive integer");
+		checkUuid(tableId, "table");
+
+		await checkEmailNotTaken(email);
+		const passwordHash = await bcrypt.hash(userData.password, 10);
+
+		const transaction = await sequelize.transaction();
+
+		try {
+			const table = await TableRepository.findByIdForUpdate(
+				tableId,
+				transaction,
+			);
+
+			if (!table) {
+				throw AppError.notFound("Table not found");
+			}
+
+			if (guests > table.seats) {
+				throw AppError.badRequest(
+					"Number of guests exceeds table capacity",
+				);
+			}
+
+			await checkTableAvailable(
+				tableId,
+				reservationDate,
+				undefined,
+				transaction,
+			);
+
+			const user = await AuthRepository.create(
+				{ name, email, phone, passwordHash },
+				transaction,
+			);
+			const reservation = await ReservationRepository.create(
+				{
+					reservationDatetime: reservationDate,
+					guests,
+					userId: user.id,
+					tableId,
+				},
+				transaction,
+			);
+
+			await transaction.commit();
+			return await ReservationRepository.findById(reservation.id);
+		} catch (error) {
+			await transaction.rollback();
+			throw error;
+		}
 	}
 
 	static async getAll(limit, page) {
