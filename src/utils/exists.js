@@ -34,8 +34,8 @@ export async function profileExists(id) {
 	return user;
 }
 
-export async function tableTypeExists(id) {
-	const tableType = await TableTypeRepository.findById(id);
+export async function tableTypeExists(id, transaction) {
+	const tableType = await TableTypeRepository.findById(id, transaction);
 
 	if (!tableType) {
 		throw AppError.notFound("Table type not found");
@@ -52,8 +52,11 @@ export async function tableTypeNameExists(name) {
 	}
 }
 
-export async function tableNumberExists(tableNumber) {
-	const existingTableNumber = await TableRepository.findByNumber(tableNumber);
+export async function tableNumberExists(tableNumber, transaction) {
+	const existingTableNumber = await TableRepository.findByNumber(
+		tableNumber,
+		transaction,
+	);
 
 	if (existingTableNumber) {
 		throw AppError.conflict("This table number already exists");

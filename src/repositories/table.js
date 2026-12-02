@@ -1,3 +1,4 @@
+import { LOCK } from "sequelize";
 import { Table, TableType } from "../models/index.js";
 
 export default class TableRepository {
@@ -43,7 +44,7 @@ export default class TableRepository {
 	static async findByIdForUpdate(id, transaction) {
 		return await Table.findByPk(id, {
 			transaction,
-			lock: transaction.LOCK.UPDATE,
+			lock: LOCK.UPDATE,
 		});
 	}
 
@@ -56,8 +57,8 @@ export default class TableRepository {
 		});
 	}
 
-	static async update(table, data) {
-		return await table.update(data);
+	static async update(table, data, transaction) {
+		return await table.update(data, { transaction });
 	}
 
 	static async softDelete(table, transaction) {

@@ -1,5 +1,5 @@
 import { Reservation, Table, TableType, User } from "../models/index.js";
-import { Op, Sequelize } from "sequelize";
+import { LOCK, Op, Sequelize } from "sequelize";
 
 const includeToReservation = [
 	{
@@ -49,6 +49,18 @@ export default class ReservationRepository {
 		});
 	}
 
+	static async findFutureActiveOverCapacity(tableId, seats, transaction) {
+		return await Reservation.findAll({
+			where: {
+				tableId,
+				status: "active",
+				guests: { [Op.gt]: seats },
+				reservationDatetime: { [Op.gt]: new Date() },
+			},
+			transaction,
+		});
+	}
+
 	static async findTimeConflict(
 		tableId,
 		dataTime,
@@ -88,8 +100,15 @@ export default class ReservationRepository {
 		});
 	}
 
-	static async update(reservation, data) {
-		return await reservation.update(data);
+	static async update(reservation, data, transaction) {
+		return await reservation.update(data, { transaction });
+	}
+
+	static async findByIdForUpdate(id, transaction) {
+		return await Reservation.findByPk(id, {
+			transaction,
+			lock: LOCK.UPDATE,
+		});
 	}
 
 	static async cancelActiveByUserId(userId, transaction) {

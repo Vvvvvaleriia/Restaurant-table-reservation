@@ -36,6 +36,7 @@ export const Table = sequelize.define(
 	{
 		tableName: "tables",
 		paranoid: true,
+		version: true,
 		indexes: [
 			{
 				unique: true,

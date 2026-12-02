@@ -188,17 +188,6 @@ export default class ReservationService {
 
 		const { reservationDatetime, guests, tableId, status } = data;
 
-		const reservation = await reservationExists(id);
-
-		const changesDetails =
-			reservationDatetime !== undefined ||
-			guests !== undefined ||
-			tableId !== undefined;
-
-		if (changesDetails && reservation.reservationDatetime <= new Date()) {
-			throw AppError.conflict("Reservation can't be updated");
-		}
-
 		const changes = {};
 
 		if (status !== undefined) {
@@ -224,28 +213,66 @@ export default class ReservationService {
 			changes.tableId = tableId;
 		}
 
-		const targetTableId = changes.tableId ?? reservation.tableId;
-		const targetGuests = changes.guests ?? reservation.guests;
-		const targetStatus = changes.status ?? reservation.status;
-		const targetDate =
-			changes.reservationDatetime ?? reservation.reservationDatetime;
+		const changesDetails =
+			reservationDatetime !== undefined ||
+			guests !== undefined ||
+			tableId !== undefined;
 
-		const targetTable = await tableExists(targetTableId);
+		const transaction = await sequelize.transaction();
 
-		if (targetGuests > targetTable.seats) {
-			throw AppError.badRequest(
-				"Number of guests exceeds table capacity",
+		try {
+			const reservation = await ReservationRepository.findByIdForUpdate(
+				id,
+				transaction,
 			);
-		}
 
-		if (
-			targetStatus === "active" &&
-			(changesDetails || reservation.status !== "active")
-		) {
-			await checkTableAvailable(targetTableId, targetDate, id);
-		}
+			if (!reservation) {
+				throw AppError.notFound("Reservation not found");
+			}
 
-		return await ReservationRepository.update(reservation, changes);
+			if (
+				changesDetails &&
+				reservation.reservationDatetime <= new Date()
+			) {
+				throw AppError.conflict("Reservation can't be updated");
+			}
+
+			const targetTableId = changes.tableId ?? reservation.tableId;
+			const targetGuests = changes.guests ?? reservation.guests;
+			const targetStatus = changes.status ?? reservation.status;
+			const targetDate =
+				changes.reservationDatetime ?? reservation.reservationDatetime;
+
+			const targetTable = await tableExists(targetTableId);
+
+			if (!targetTable) {
+				throw AppError.notFound("Table not found");
+			}
+
+			if (targetGuests > targetTable.seats) {
+				throw AppError.badRequest(
+					"Number of guests exceeds table capacity",
+				);
+			}
+			if (
+				targetStatus === "active" &&
+				(changesDetails || reservation.status !== "active")
+			) {
+				await checkTableAvailable(targetTableId, targetDate, id);
+			}
+
+			await ReservationRepository.update(
+				reservation,
+				changes,
+				transaction,
+			);
+			await transaction.commit();
+
+			return await ReservationRepository.findById(id);
+		} catch (error) {
+			await transaction.rollback();
+			throw error;
+		}
 	}
 
 	static async cancel(userId, role, id) {

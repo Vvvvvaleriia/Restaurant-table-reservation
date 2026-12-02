@@ -3,6 +3,7 @@ import {
 	ForeignKeyConstraintError,
 	ValidationError,
 	DatabaseError,
+	OptimisticLockError,
 } from "sequelize";
 
 export default function errorMiddleware(err, req, resp, next) {
@@ -28,6 +29,9 @@ export default function errorMiddleware(err, req, resp, next) {
 	} else if (err instanceof ValidationError) {
 		statusCode = 400;
 		message = "Validation error";
+	} else if (err instanceof OptimisticLockError) {
+		statusCode = 409;
+		message = "Resource was modified by another request, reload and retry";
 	} else if (err instanceof DatabaseError) {
 		switch (err.parent?.code) {
 			case "23514":

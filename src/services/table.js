@@ -76,35 +76,85 @@ export default class TableService {
 		const allowedFields = ["tableNumber", "seats", "tableTypeId"];
 		checkAllowedFields(allowedFields, data);
 
-		const { tableNumber, seats, tableTypeId } = data;
+		const { tableNumber, seats, tableTypeId, version } = data;
 
-		const table = await tableExists(id);
+		if (version === undefined) {
+			throw AppError.badRequest("Version is required");
+		}
+		checkNumber(version, "Version must be a non-negative integer", {
+			min: 0,
+		});
 
 		const changes = {};
 
 		if (tableNumber !== undefined) {
 			checkNumber(tableNumber, "Table number must be positive integer");
-
-			if (tableNumber !== table.tableNumber) {
-				await tableNumberExists(tableNumber);
-			}
 			changes.tableNumber = tableNumber;
 		}
 
 		if (seats !== undefined) {
-			checkNumber(seats, "Seats must be positive integer");
+			checkNumber(seats, "Seats must be positive integer", {
+				min: 1,
+				max: 50,
+			});
 			changes.seats = seats;
 		}
 
 		if (tableTypeId !== undefined) {
 			checkUuid(tableTypeId, "table type");
-			await tableTypeExists(tableTypeId);
 			changes.tableTypeId = tableTypeId;
 		}
 
-		await TableRepository.update(table, changes);
+		if (Object.keys(changes).length === 0) {
+			throw AppError.badRequest("Nothing to update");
+		}
 
-		return table;
+		const transaction = await sequelize.transaction();
+
+		try {
+			const table = await tableExists(id, transaction);
+
+			if (table.version !== version) {
+				throw AppError.conflict(
+					"Table was modified by someone else, reload and retry",
+				);
+			}
+
+			if (
+				changes.tableNumber !== undefined &&
+				changes.tableNumber !== table.tableNumber
+			) {
+				await tableNumberExists(changes.tableNumber, transaction);
+			}
+
+			if (changes.tableTypeId !== undefined) {
+				await tableTypeExists(changes.tableTypeId, transaction);
+			}
+
+			if (changes.seats !== undefined && changes.seats < table.seats) {
+				const conflicts =
+					await ReservationRepository.findFutureActiveOverCapacity(
+						id,
+						changes.seats,
+						transaction,
+					);
+
+				if (conflicts.length > 0) {
+					throw AppError.conflict(
+						`${conflicts.length} active reservation(s) exceed the new capacity`,
+					);
+				}
+			}
+
+			await TableRepository.update(table, changes, transaction);
+
+			await transaction.commit();
+		} catch (error) {
+			await transaction.rollback();
+			throw error;
+		}
+
+		return await TableRepository.findById(id);
 	}
 
 	static async delete(id) {
