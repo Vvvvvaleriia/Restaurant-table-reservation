@@ -1,4 +1,5 @@
 import StatsRepository from "../repositories/statistic.js";
+
 import { checkNumber, parseDate } from "../utils/validation.js";
 import { AppError } from "../errors/AppError.js";
 
@@ -34,5 +35,14 @@ export default class StatsService {
 					? null
 					: Number(Number(row.avgRating).toFixed(2)),
 		}));
+	}
+
+	static async tablesWithoutReservations() {
+		const tables = await StatsRepository.tablesWithoutReservations();
+
+		return {
+			count: tables.length,
+			tables,
+		};
 	}
 }

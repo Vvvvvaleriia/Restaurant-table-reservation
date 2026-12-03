@@ -5,6 +5,7 @@ import { Reservation } from "../models/reservation.js";
 import { Table } from "../models/table.js";
 
 export default class StatsRepository {
+	// Статистика по типам столиків за вибраний переіод часу, лише з завершених бронювань
 	static async getTableTypeStats({ from, to, minReservations }) {
 		const reservationId = col("tables->reservations.id");
 		const reservationGuests = col("tables->reservations.guests");
@@ -25,6 +26,12 @@ export default class StatsRepository {
 				[fn("MAX", reservationDatetime), "lastReservation"],
 				[fn("COUNT", reviewId), "reviewsCount"],
 				[fn("AVG", reviewRating), "avgRating"],
+				[
+					literal(
+						`RANK() OVER (ORDER BY COUNT("tables->reservations"."id") DESC)`,
+					),
+					"rank",
+				],
 			],
 			include: [
 				{
@@ -58,10 +65,34 @@ export default class StatsRepository {
 			],
 			group: ["TableType.id", "TableType.name"],
 			having: literal(
-				`COUNT("tables->reservations"."id") >= ${Number(minReservations)}`,
+				`COUNT("tables->reservations"."id") >= ${Number(minReservations || 0)}`,
 			),
 			order: [[literal('"reservationsCount"'), "DESC"]],
 			raw: true,
+		});
+	}
+
+	//столики, які жодного разу не бронювалися
+	static async tablesWithoutReservations() {
+		return await Table.findAll({
+			where: {
+				deletedAt: null,
+				id: {
+					[Op.notIn]: literal(`(
+						SELECT DISTINCT table_id
+						FROM reservations
+						WHERE deleted_at IS NULL AND table_id IS NOT NULL
+						)`),
+				},
+			},
+			include: [
+				{
+					model: TableType,
+					as: "tableType",
+					attributes: ["name", "description", "markup"],
+				},
+			],
+			order: [["tableNumber", "ASC"]],
 		});
 	}
 }
