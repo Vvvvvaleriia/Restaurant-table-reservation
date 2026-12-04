@@ -31,8 +31,14 @@ export default class TableService {
 			);
 		}
 
-		checkNumber(tableNumber, "Table number must be positive integer");
-		checkNumber(seats, "Seats must be positive integer");
+		checkNumber(tableNumber, "Table number must be positive integer", {
+			min: 1,
+			max: 9999,
+		});
+		checkNumber(seats, "Seats must be positive integer", {
+			min: 1,
+			max: 50,
+		});
 
 		checkUuid(tableTypeId, "table type");
 
@@ -73,7 +79,12 @@ export default class TableService {
 	}
 
 	static async update(id, data) {
-		const allowedFields = ["tableNumber", "seats", "tableTypeId"];
+		const allowedFields = [
+			"tableNumber",
+			"seats",
+			"tableTypeId",
+			"version",
+		];
 		checkAllowedFields(allowedFields, data);
 
 		const { tableNumber, seats, tableTypeId, version } = data;
@@ -88,7 +99,10 @@ export default class TableService {
 		const changes = {};
 
 		if (tableNumber !== undefined) {
-			checkNumber(tableNumber, "Table number must be positive integer");
+			checkNumber(tableNumber, "Table number must be positive integer", {
+				min: 1,
+				max: 9999,
+			});
 			changes.tableNumber = tableNumber;
 		}
 

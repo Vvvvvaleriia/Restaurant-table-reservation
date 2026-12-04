@@ -125,7 +125,6 @@ export default class ReservationRepository {
 				where: {
 					tableId,
 					status: "active",
-					reservationDatetime: { [Op.gt]: new Date() },
 				},
 				transaction,
 			},
