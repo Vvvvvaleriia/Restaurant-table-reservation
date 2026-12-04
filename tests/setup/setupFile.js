@@ -3,7 +3,6 @@ import { truncateAllTables } from "../helpers/db";
 import { sequelize } from "../../src/db";
 
 beforeEach(async () => {
-	console.log("crear tables");
 	await truncateAllTables();
 });
 
