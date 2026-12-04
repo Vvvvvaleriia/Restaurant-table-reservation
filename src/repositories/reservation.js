@@ -1,5 +1,5 @@
 import { Reservation, Table, TableType, User } from "../models/index.js";
-import { LOCK, Op, Sequelize } from "sequelize";
+import { Transaction, Op, Sequelize } from "sequelize";
 
 const includeToReservation = [
 	{
@@ -107,7 +107,7 @@ export default class ReservationRepository {
 	static async findByIdForUpdate(id, transaction) {
 		return await Reservation.findByPk(id, {
 			transaction,
-			lock: LOCK.UPDATE,
+			lock: Transaction.LOCK.UPDATE,
 		});
 	}
 
