@@ -1,82 +1,18 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
+import { app } from "../../src/app.js";
+import { User, Reservation } from "../../src/models/index.js";
 import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-} from "../../../src/models/index.js";
-import { createAccessToken } from "../../../src/utils/token.js";
+	createUser,
+	createTable,
+	createReservation,
+	bookingBody,
+	guestBody,
+	NON_EXISTENT_ID,
+	createTableType,
+} from "../helpers/testHelpers.js";
 
-const NON_EXISTENT_ID = "00000000-0000-4000-8000-000000000000";
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-
-	return await User.create({
-		name: "Test User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-async function createTable(seats = 4) {
-	counter += 1;
-
-	const tableType = await TableType.create({
-		name: `Type ${counter}`,
-		markup: 10,
-	});
-
-	return await Table.create({
-		tableNumber: counter,
-		seats,
-		tableTypeId: tableType.id,
-	});
-}
-
-async function createReservation(user, table, overrides = {}) {
-	return await Reservation.create({
-		userId: user.id,
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(Date.now() + 24 * 60 * 60 * 1000),
-		status: "active",
-		...overrides,
-	});
-}
-
-function bookingBody(table, overrides = {}) {
-	return {
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(
-			Date.now() + 48 * 60 * 60 * 1000,
-		).toISOString(),
-		...overrides,
-	};
-}
-
-function guestBody(table, overrides = {}) {
-	return {
-		userData: {
-			name: "New Guest",
-			email: "new.guest@example.com",
-			phone: "+380671112233",
-			password: "password123",
-		},
-		reservationData: bookingBody(table),
-		...overrides,
-	};
-}
-
-function auth(user) {
-	return { Authorization: `Bearer ${createAccessToken(user)}` };
-}
+import { auth } from "../helpers/authHelpers.js";
 
 describe("POST /reservations", () => {
 	it("400: empty body", async () => {
@@ -150,7 +86,8 @@ describe("POST /reservations", () => {
 		],
 	])("400: %s", async (_label, override, message) => {
 		const user = await createUser();
-		const table = await createTable(4);
+		const tableType = await createTableType();
+		const table = await createTable(tableType, { seats: 4 });
 
 		const resp = await request(app)
 			.post("/reservations")
@@ -283,7 +220,8 @@ describe("POST /reservations/register-and-create", () => {
 
 	it("no user is created when the reservation part fails, rollback", async () => {
 		const owner = await createUser();
-		const table = await createTable(4);
+		const tableType = await createTableType();
+		const table = await createTable(tableType, { seats: 4 });
 		const existing = await createReservation(owner, table);
 
 		const occupied = await request(app)

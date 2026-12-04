@@ -5,7 +5,7 @@ import {
 	Table,
 	Reservation,
 	Review,
-} from "../../../src/models/index.js";
+} from "../../src/models/index.js";
 
 export default class StatsRepository {
 	// Статистика по типам столиків за вибраний переіод часу, лише з завершених бронювань

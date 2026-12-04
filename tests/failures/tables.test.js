@@ -1,57 +1,15 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
+import { app } from "../../src/app.js";
+import { Table } from "../../src/models/index.js";
 import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-} from "../../../src/models/index.js";
-import { createAccessToken } from "../../../src/utils/token.js";
-
-const NON_EXISTENT_ID = "00000000-0000-4000-8000-000000000000";
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-	return await User.create({
-		name: "Test User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-async function createTableType() {
-	counter += 1;
-	return await TableType.create({ name: `Type ${counter}`, markup: 10 });
-}
-
-async function createTable(tableType, overrides = {}) {
-	counter += 1;
-	return await Table.create({
-		tableNumber: counter,
-		seats: 4,
-		tableTypeId: tableType.id,
-		...overrides,
-	});
-}
-
-async function createReservation(user, table, overrides = {}) {
-	return await Reservation.create({
-		userId: user.id,
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(Date.now() + 24 * 60 * 60 * 1000),
-		status: "active",
-		...overrides,
-	});
-}
-
-function auth(user) {
-	return { Authorization: `Bearer ${createAccessToken(user)}` };
-}
+	NON_EXISTENT_ID,
+	createUser,
+	createTable,
+	createTableType,
+	createReservation,
+} from "../helpers/testHelpers.js";
+import { auth } from "../helpers/authHelpers.js";
 
 describe("POST /tables", () => {
 	it("400: empty body", async () => {

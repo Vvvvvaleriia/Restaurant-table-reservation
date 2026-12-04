@@ -1,82 +1,15 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
+import { app } from "../../src/app.js";
+import { User, Reservation, Review } from "../../src/models/index.js";
+import { auth } from "../helpers/authHelpers.js";
 import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-	Review,
-} from "../../../src/models/index.js";
-import { createAccessToken } from "../../../src/utils/token.js";
-
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-
-	return await User.create({
-		name: "Test User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-async function createTable(seats = 4) {
-	counter += 1;
-
-	const tableType = await TableType.create({
-		name: `Type ${counter}`,
-		markup: 10,
-	});
-
-	return await Table.create({
-		tableNumber: counter,
-		seats,
-		tableTypeId: tableType.id,
-	});
-}
-
-async function createReservation(user, table, overrides = {}) {
-	return await Reservation.create({
-		userId: user.id,
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(Date.now() + 24 * 60 * 60 * 1000),
-		status: "active",
-		...overrides,
-	});
-}
-
-function bookingBody(table, overrides = {}) {
-	return {
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(
-			Date.now() + 48 * 60 * 60 * 1000,
-		).toISOString(),
-		...overrides,
-	};
-}
-
-function guestBody(table, overrides = {}) {
-	return {
-		userData: {
-			name: "New Guest",
-			email: "new.guest@example.com",
-			phone: "+380671112233",
-			password: "password123",
-		},
-		reservationData: bookingBody(table),
-		...overrides,
-	};
-}
-
-function auth(user) {
-	return { Authorization: `Bearer ${createAccessToken(user)}` };
-}
+	createUser,
+	createTable,
+	createReservation,
+	bookingBody,
+	guestBody,
+} from "../helpers/testHelpers.js";
 
 describe("POST /reservations", () => {
 	it("201: creates an active reservation for the current user", async () => {

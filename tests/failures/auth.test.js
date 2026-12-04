@@ -1,30 +1,13 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
-import { app } from "../../../src/app.js";
-import { User } from "../../../src/models/index.js";
-import { hashToken } from "../../../src/utils/token.js";
-
-const validUser = {
-	name: "Valeriia",
-	email: "valeriia@example.com",
-	phone: "+380501234567",
-	password: "password123!",
-};
-
-async function register(overrides = {}) {
-	return await request(app)
-		.post("/auth/register")
-		.send({ ...validUser, ...overrides });
-}
-
-async function registerAndLogin() {
-	const registered = await register();
-	const resp = await request(app)
-		.post("/auth/login")
-		.send({ email: validUser.email, password: validUser.password });
-	return { ...resp.body, userId: registered.body.id };
-}
+import { app } from "../../src/app.js";
+import { User } from "../../src/models/index.js";
+import {
+	validUser,
+	register,
+	registerAndLogin,
+} from "../helpers/authHelpers.js";
 
 describe("POST /auth/register", () => {
 	it("400: empty body", async () => {

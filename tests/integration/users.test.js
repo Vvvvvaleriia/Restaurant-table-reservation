@@ -1,70 +1,15 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
+import { app } from "../../src/app.js";
+import { User, Reservation, Review } from "../../src/models/index.js";
+import { createRefreshToken, hashToken } from "../../src/utils/token.js";
 import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-	Review,
-} from "../../../src/models/index.js";
-import {
-	createAccessToken,
-	createRefreshToken,
-	hashToken,
-} from "../../../src/utils/token.js";
-
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-	return await User.create({
-		name: "User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-async function createTable() {
-	counter += 1;
-
-	const tableType = await TableType.create({
-		name: `Type ${counter}`,
-		markup: 0,
-	});
-
-	return await Table.create({
-		tableNumber: counter,
-		seats: 4,
-		tableTypeId: tableType.id,
-	});
-}
-
-async function createReservation(user, table, overrides = {}) {
-	return await Reservation.create({
-		userId: user.id,
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(Date.now() + 24 * 60 * 60 * 1000),
-		status: "active",
-		...overrides,
-	});
-}
-
-async function createReview(user, reservation) {
-	return await Review.create({
-		userId: user.id,
-		reservationId: reservation.id,
-		rating: 5,
-		comment: "Great",
-	});
-}
-
-function auth(user) {
-	return { Authorization: `Bearer ${createAccessToken(user)}` };
-}
+	createUser,
+	createTable,
+	createReservation,
+	createReview,
+} from "../helpers/testHelpers.js";
+import { auth } from "../helpers/authHelpers.js";
 
 describe("GET /users", () => {
 	it("200: admin gets the list of users", async () => {
@@ -250,7 +195,13 @@ describe("DELETE /users/:id", () => {
 			status: "completed",
 			reservationDatetime: new Date(Date.now() - 24 * 60 * 60 * 1000),
 		});
-		await createReview(user, completed);
+
+		await Review.create({
+			userId: user.id,
+			reservationId: completed.id,
+			rating: 4,
+			comment: "Nice",
+		});
 
 		const resp = await request(app)
 			.delete(`/users/${user.id}`)
@@ -279,7 +230,13 @@ describe("DELETE /users/:id", () => {
 			status: "completed",
 			reservationDatetime: new Date(Date.now() - 48 * 60 * 60 * 1000),
 		});
-		const otherReview = await createReview(other, otherCompleted);
+
+		const otherReview = await Review.create({
+			userId: other.id,
+			reservationId: otherCompleted.id,
+			rating: 4,
+			comment: "Nice",
+		});
 
 		const resp = await request(app)
 			.delete(`/users/${user.id}`)

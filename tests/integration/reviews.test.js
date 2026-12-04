@@ -1,71 +1,21 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
+import { app } from "../../src/app.js";
+import { Reservation, Review } from "../../src/models/index.js";
 import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-	Review,
-} from "../../../src/models/index.js";
-import { createAccessToken } from "../../../src/utils/token.js";
-
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-	return await User.create({
-		name: "Test User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-async function createReservation(user, overrides = {}) {
-	counter += 1;
-
-	const tableType = await TableType.create({
-		name: `Type ${counter}`,
-		markup: 10,
-	});
-
-	const table = await Table.create({
-		tableNumber: counter,
-		seats: 4,
-		tableTypeId: tableType.id,
-	});
-
-	return await Reservation.create({
-		userId: user.id,
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date(Date.now() - 24 * 60 * 60 * 1000),
-		status: "completed",
-		...overrides,
-	});
-}
-
-async function createReview(user, overrides = {}) {
-	const reservation = await createReservation(user);
-	return await Review.create({
-		userId: user.id,
-		reservationId: reservation.id,
-		rating: 4,
-		comment: "Nice",
-		...overrides,
-	});
-}
-
-function auth(user) {
-	return { Authorization: `Bearer ${createAccessToken(user)}` };
-}
+	createUser,
+	createReservation,
+	createReview,
+} from "../helpers/testHelpers.js";
+import { auth } from "../helpers/authHelpers.js";
 
 describe("POST /reviews", () => {
 	it("201: owner creates a review for a completed reservation", async () => {
 		const user = await createUser();
-		const reservation = await createReservation(user);
+		const reservation = await createReservation(user, undefined, {
+			status: "completed",
+			reservationDatetime: new Date(Date.now() - 24 * 60 * 60 * 1000),
+		});
 
 		const resp = await request(app).post("/reviews").set(auth(user)).send({
 			reservationId: reservation.id,
@@ -88,7 +38,10 @@ describe("POST /reviews", () => {
 
 	it("201: comment is optional", async () => {
 		const user = await createUser();
-		const reservation = await createReservation(user);
+		const reservation = await createReservation(user, undefined, {
+			status: "completed",
+			reservationDatetime: new Date(Date.now() - 24 * 60 * 60 * 1000),
+		});
 
 		const resp = await request(app)
 			.post("/reviews")

@@ -1,33 +1,8 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
-import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-	Review,
-} from "../../../src/models/index.js";
-import { createAccessToken } from "../../../src/utils/token.js";
-
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-	return await User.create({
-		name: "Test User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-function auth(user) {
-	return {
-		Authorization: `Bearer ${createAccessToken(user)}`,
-	};
-}
+import { app } from "../../src/app.js";
+import { createUser } from "../helpers/testHelpers.js";
+import { auth } from "../helpers/authHelpers.js";
 
 describe("GET admin/stats/table-type-stat", () => {
 	it.each([

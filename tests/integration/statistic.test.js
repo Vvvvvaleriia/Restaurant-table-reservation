@@ -1,76 +1,14 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "../../../src/app.js";
+import { app } from "../../src/app.js";
+import { Review } from "../../src/models/index.js";
+import { auth } from "../helpers/authHelpers.js";
 import {
-	User,
-	TableType,
-	Table,
-	Reservation,
-	Review,
-} from "../../../src/models/index.js";
-import { createAccessToken } from "../../../src/utils/token.js";
-
-let counter = 0;
-
-async function createUser(overrides = {}) {
-	counter += 1;
-	return await User.create({
-		name: "Test User",
-		email: `user${counter}@example.com`,
-		phone: "+380501234567",
-		passwordHash: "x".repeat(60),
-		...overrides,
-	});
-}
-
-async function createTableType(overrides = {}) {
-	counter += 1;
-
-	return await TableType.create({
-		name: `Type ${counter}`,
-		description: "Some description",
-		markup: 10,
-		...overrides,
-	});
-}
-
-async function createTable(tableType, overrides = {}) {
-	counter += 1;
-
-	return await Table.create({
-		tableNumber: counter,
-		seats: 4,
-		tableTypeId: tableType.id,
-		...overrides,
-	});
-}
-
-async function createReservation(user, table, overrides = {}) {
-	return await Reservation.create({
-		userId: user.id,
-		tableId: table.id,
-		guests: 2,
-		reservationDatetime: new Date("2026-01-15T12:00:00.000Z"),
-		status: "completed",
-		...overrides,
-	});
-}
-
-async function createReview(user, reservation, overrides = {}) {
-	return await Review.create({
-		userId: user.id,
-		reservationId: reservation.id,
-		rating: 4,
-		comment: "Nice",
-		...overrides,
-	});
-}
-
-function auth(user) {
-	return {
-		Authorization: `Bearer ${createAccessToken(user)}`,
-	};
-}
+	createUser,
+	createTableType,
+	createTable,
+	createReservation,
+} from "../helpers/testHelpers.js";
 
 describe("GET admin/stats/table-type-stat", () => {
 	it("200: returns statistics grouped by table type", async () => {
@@ -82,21 +20,35 @@ describe("GET admin/stats/table-type-stat", () => {
 
 		const reservation1 = await createReservation(user, table, {
 			guests: 2,
+			status: "completed",
 			reservationDatetime: new Date("2026-01-05T12:00:00.000Z"),
 		});
 
 		const reservation2 = await createReservation(user, table, {
 			guests: 4,
+			status: "completed",
 			reservationDatetime: new Date("2026-01-15T12:00:00.000Z"),
 		});
 
 		await createReservation(user, table, {
 			guests: 3,
+			status: "completed",
 			reservationDatetime: new Date("2026-01-25T12:00:00.000Z"),
 		});
 
-		await createReview(user, reservation1, { rating: 4 });
-		await createReview(user, reservation2, { rating: 5 });
+		await Review.create({
+			userId: user.id,
+			reservationId: reservation1.id,
+			rating: 4,
+			comment: "Nice",
+		});
+
+		await Review.create({
+			userId: user.id,
+			reservationId: reservation2.id,
+			rating: 5,
+			comment: "Great",
+		});
 
 		const resp = await request(app)
 			.get("/admin/stats/table-type-stat")
@@ -132,6 +84,8 @@ describe("GET admin/stats/table-type-stat", () => {
 
 		await createReservation(user, table, {
 			guests: 2,
+			status: "completed",
+			reservationDatetime: new Date("2026-01-15T12:00:00.000Z"),
 		});
 
 		const resp = await request(app)
@@ -164,6 +118,7 @@ describe("GET admin/stats/table-type-stat", () => {
 		await createReservation(user, table, {
 			guests: 2,
 			status: "completed",
+			reservationDatetime: new Date("2026-01-15T12:00:00.000Z"),
 		});
 
 		await createReservation(user, table, {
@@ -201,7 +156,10 @@ describe("GET admin/stats/table-type-stat", () => {
 		const tableType = await createTableType();
 		const table = await createTable(tableType);
 
-		await createReservation(user, table);
+		await createReservation(user, table, {
+			status: "completed",
+			reservationDatetime: new Date("2026-01-15T12:00:00.000Z"),
+		});
 
 		const resp = await request(app)
 			.get("/admin/stats/table-type-stat")
