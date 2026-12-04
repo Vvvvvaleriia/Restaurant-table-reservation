@@ -23,7 +23,6 @@ export const User = sequelize.define(
 		email: {
 			type: DataTypes.STRING(100),
 			allowNull: false,
-			unique: true,
 			validate: {
 				notEmpty: true,
 				isEmail: true,

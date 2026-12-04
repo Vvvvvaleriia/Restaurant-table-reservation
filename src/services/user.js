@@ -27,9 +27,7 @@ export default class UserService {
 		return paginatedResponse(count, rows, parsedLimit, parsedPage);
 	}
 
-	static async getById(userId, role, id) {
-		checkOwnerOrAdmin(id, userId, role);
-
+	static async getById(id) {
 		return await userExists(id);
 	}
 

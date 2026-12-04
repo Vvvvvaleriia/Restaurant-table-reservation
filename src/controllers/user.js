@@ -11,11 +11,7 @@ export default class UserController {
 	}
 
 	static async getById(req, resp) {
-		const user = await UserService.getById(
-			req.user.id,
-			req.user.role,
-			req.params.id,
-		);
+		const user = await UserService.getById(req.params.id);
 
 		return resp.status(StatusCodes.OK).json(user);
 	}
