@@ -1,8 +1,11 @@
 import { col, fn, Op, where, literal } from "sequelize";
-import { TableType } from "../models/tableType.js";
-import { Review } from "../models/review.js";
-import { Reservation } from "../models/reservation.js";
-import { Table } from "../models/table.js";
+import {
+	User,
+	TableType,
+	Table,
+	Reservation,
+	Review,
+} from "../../../src/models/index.js";
 
 export default class StatsRepository {
 	// Статистика по типам столиків за вибраний переіод часу, лише з завершених бронювань

@@ -11,8 +11,9 @@
 		"db:migrate": "cd db && sequelize-cli db:migrate",
 		"db:seed": "cd db && sequelize-cli db:seed:all",
 		"test": "vitest run --disableConsoleIntercept",
-		"test:api": "vitest run tests/api",
-		"test:db": "vitest run tests/db"
+		"test:integration": "vitest run tests/integration",
+		"test:unit": "vitest run tests/unit",
+		"test:failures": "vitest run tests/failures"
 	},
 	"keywords": [],
 	"author": "",
