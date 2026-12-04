@@ -8,6 +8,7 @@ import {
 	checkNullableString,
 } from "../utils/validation.js";
 import { tableTypeExists, tableTypeNameExists } from "../utils/exists.js";
+import TableRepository from "../repositories/table.js";
 
 export default class TableTypeService {
 	static async create(data) {
@@ -64,7 +65,7 @@ export default class TableTypeService {
 		if (name !== undefined) {
 			changes.name = checkName(name);
 
-			if (changes.name !== tableType.name) {
+			if (changes.name.toLowerCase() !== tableType.name.toLowerCase()) {
 				await tableTypeNameExists(changes.name);
 			}
 		}
@@ -86,6 +87,14 @@ export default class TableTypeService {
 
 	static async delete(id) {
 		const tableType = await tableTypeExists(id);
+
+		const tablesCount = await TableRepository.countByTableTypeId(
+			tableType.id,
+		);
+
+		if (tablesCount > 0) {
+			throw AppError.conflict("Cannot delete table type that has tables");
+		}
 
 		return await TableTypeRepository.delete(tableType);
 	}

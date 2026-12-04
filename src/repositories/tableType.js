@@ -1,4 +1,5 @@
 import { TableType } from "../models/index.js";
+import { where, fn, col } from "sequelize";
 
 export default class TableTypeRepository {
 	static async create(data) {
@@ -19,7 +20,7 @@ export default class TableTypeRepository {
 
 	static async findByName(name) {
 		return await TableType.findOne({
-			where: { name },
+			where: where(fn("LOWER", col("name")), name.toLowerCase()),
 		});
 	}
 

@@ -13,7 +13,6 @@ export const TableType = sequelize.define(
 		name: {
 			type: DataTypes.STRING(50),
 			allowNull: false,
-			unique: true,
 			validate: {
 				notEmpty: true,
 				len: [2, 50],
@@ -39,5 +38,6 @@ export const TableType = sequelize.define(
 	},
 	{
 		tableName: "table_types",
+		paranoid: true,
 	},
 );

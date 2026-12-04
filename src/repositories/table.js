@@ -57,6 +57,10 @@ export default class TableRepository {
 		});
 	}
 
+	static async countByTableTypeId(tableTypeId) {
+		return await Table.count({ where: { tableTypeId } });
+	}
+
 	static async update(table, data, transaction) {
 		return await table.update(data, { transaction });
 	}
