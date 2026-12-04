@@ -54,7 +54,7 @@ export default function errorMiddleware(err, req, resp, next) {
 	}
 
 	resp.status(statusCode).json({
-		status: statusCode >= 500 ? "error" : "fail",
+		status: statusCode >= 500 ? "Error" : "Fail",
 		message,
 	});
 }

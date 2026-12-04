@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { app } from "../../../src/app.js";
-import { User } from "../../../src/models/user.js";
-import { Table } from "../../../src/models/table.js";
-import { TableType } from "../../../src/models/tableType.js";
-import { Reservation } from "../../../src/models/reservation.js";
-import { Review } from "../../../src/models/review.js";
+import {
+	User,
+	TableType,
+	Table,
+	Reservation,
+	Review,
+} from "../../../src/models/index.js";
 import {
 	createAccessToken,
 	createRefreshToken,

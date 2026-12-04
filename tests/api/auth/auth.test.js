@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { app } from "../../../src/app.js";
-import { User } from "../../../src/models/user.js";
+import { User } from "../../../src/models/index.js";
 import { hashToken } from "../../../src/utils/token.js";
 
 const validUser = {

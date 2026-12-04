@@ -1,9 +1,7 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { app } from "../../../src/app.js";
-import { User } from "../../../src/models/user.js";
-import { TableType } from "../../../src/models/tableType.js";
-import { Table } from "../../../src/models/table.js";
+import { User, TableType, Table } from "../../../src/models/index.js";
 import { createAccessToken } from "../../../src/utils/token.js";
 
 const NON_EXISTENT_ID = "00000000-0000-4000-8000-000000000000";
