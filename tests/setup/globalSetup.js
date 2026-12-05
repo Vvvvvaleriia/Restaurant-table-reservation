@@ -50,10 +50,13 @@ function runMigrations(databaseUrl) {
 export default async function globalSetup() {
 	const databaseUrl = process.env.DATABASE_URL;
 
-	if (!databaseUrl.includes("for_testing")) {
-		throw new Error("Trying to run tests not on the test database", {
-			cause: error,
-		});
+	if (!databaseUrl || !databaseUrl.includes("for_testing")) {
+		throw new Error(
+			"DATABASE_URL in .env.test must contain 'for_testing'",
+			{
+				cause: error,
+			},
+		);
 	}
 	await createDbIfMiss(databaseUrl);
 	runMigrations(databaseUrl);

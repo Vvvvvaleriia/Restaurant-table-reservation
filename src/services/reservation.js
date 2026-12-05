@@ -51,24 +51,47 @@ export default class ReservationService {
 		checkNumber(guests, "Guests must be a positive integer");
 		checkUuid(tableId, "table");
 
-		await userExists(userId);
+		const transaction = await sequelize.transaction();
 
-		const table = await tableExists(tableId);
+		try {
+			await userExists(userId, transaction);
 
-		if (guests > table.seats) {
-			throw AppError.badRequest(
-				"Number of guests exceeds table capacity",
+			const table = await TableRepository.findByIdForUpdate(
+				tableId,
+				transaction,
 			);
+
+			if (!table) throw AppError.notFound("Table not found");
+
+			if (guests > table.seats) {
+				throw AppError.badRequest(
+					"Number of guests exceeds table capacity",
+				);
+			}
+
+			await checkTableAvailable(
+				tableId,
+				reservationDate,
+				undefined,
+				transaction,
+			);
+
+			const reservation = await ReservationRepository.create(
+				{
+					reservationDatetime: reservationDate,
+					guests,
+					userId,
+					tableId,
+				},
+				transaction,
+			);
+
+			await transaction.commit();
+			return await ReservationRepository.findById(reservation.id);
+		} catch (error) {
+			await transaction.rollback();
+			throw error;
 		}
-
-		await checkTableAvailable(tableId, reservationDate);
-
-		return await ReservationRepository.create({
-			reservationDatetime: reservationDate,
-			guests,
-			userId,
-			tableId,
-		});
 	}
 
 	static async registerAndCreate(data) {
@@ -230,6 +253,41 @@ export default class ReservationService {
 				throw AppError.notFound("Reservation not found");
 			}
 
+			const targetTable = await TableRepository.findByIdForUpdate(
+				targetTableId,
+				transaction,
+			);
+
+			if (!targetTable) throw AppError.notFound("Table not found");
+
+			const TRANSITIONS = {
+				active: ["cancelled", "completed"],
+				cancelled: [],
+				completed: [],
+			};
+
+			if (
+				changes.status !== undefined &&
+				changes.status !== reservation.status
+			) {
+				if (!TRANSITIONS[reservation.status].includes(changes.status)) {
+					throw AppError.conflict(
+						`Can't change status from ${reservation.status} to ${changes.status}`,
+					);
+				}
+				if (changes.status === "completed" && targetDate > new Date()) {
+					throw AppError.conflict(
+						"Future reservation can't be completed",
+					);
+				}
+			}
+
+			if (changesDetails && reservation.status !== "active") {
+				throw AppError.conflict(
+					"Only active reservation can be changed",
+				);
+			}
+
 			if (
 				changesDetails &&
 				reservation.reservationDatetime <= new Date()
@@ -243,22 +301,22 @@ export default class ReservationService {
 			const targetDate =
 				changes.reservationDatetime ?? reservation.reservationDatetime;
 
-			const targetTable = await tableExists(targetTableId);
-
-			if (!targetTable) {
-				throw AppError.notFound("Table not found");
-			}
-
 			if (targetGuests > targetTable.seats) {
 				throw AppError.badRequest(
 					"Number of guests exceeds table capacity",
 				);
 			}
+
 			if (
 				targetStatus === "active" &&
 				(changesDetails || reservation.status !== "active")
 			) {
-				await checkTableAvailable(targetTableId, targetDate, id);
+				await checkTableAvailable(
+					targetTableId,
+					targetDate,
+					id,
+					transaction,
+				);
 			}
 
 			await ReservationRepository.update(
@@ -276,23 +334,45 @@ export default class ReservationService {
 	}
 
 	static async cancel(userId, role, id) {
-		const reservation = await reservationExists(id);
+		const transaction = await sequelize.transaction();
 
-		checkOwnerOrAdmin(reservation.userId, userId, role);
-
-		if (["cancelled", "completed"].includes(reservation.status)) {
-			throw AppError.conflict("Reservation can't be cancelled");
-		}
-
-		if (role !== "admin" && reservation.reservationDatetime <= new Date()) {
-			throw AppError.conflict(
-				"Reservation has already started or passed",
+		try {
+			const reservation = await ReservationRepository.findByIdForUpdate(
+				id,
+				transaction,
 			);
-		}
 
-		return await ReservationRepository.update(reservation, {
-			status: "cancelled",
-		});
+			if (!reservation) throw AppError.notFound("Reservation not found");
+
+			checkOwnerOrAdmin(reservation.userId, userId, role);
+
+			if (["cancelled", "completed"].includes(reservation.status)) {
+				throw AppError.conflict("Reservation can't be cancelled");
+			}
+
+			if (
+				role !== "admin" &&
+				reservation.reservationDatetime <= new Date()
+			) {
+				throw AppError.conflict(
+					"Reservation has already started or passed",
+				);
+			}
+
+			await ReservationRepository.update(
+				reservation,
+				{
+					status: "cancelled",
+				},
+				transaction,
+			);
+
+			await transaction.commit();
+			return await ReservationRepository.findById(id);
+		} catch (error) {
+			await transaction.rollback();
+			throw error;
+		}
 	}
 
 	static async delete(userId, role, id) {
